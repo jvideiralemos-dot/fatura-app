@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joana · Controle de Cartão</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-noise"></div>
+
+<nav class="navbar">
+  <div class="nav-logo">JOANA <span class="accent">·</span> CARTÃO</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('fluxo')">Fluxo</button>
+    <button class="nav-tab" onclick="showPage('lancamentos')">Lançamentos</button>
+    <button class="nav-tab" onclick="showPage('upload')">Importar</button>
+  </div>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <div class="hero">
+    <div class="hero-label">fatura junho 2026</div>
+    <div class="hero-amount" id="h-total">R$ 13.041,12</div>
+    <div class="hero-sub">vence <strong>06/06/2026</strong> · limite disponível <strong>R$ 37.359,27</strong></div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Parcelamentos</div>
+      <div class="metric-val" id="m-parcelas">—</div>
+      <div class="metric-sub">compras antigas</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Despesas novas</div>
+      <div class="metric-val" id="m-despesas">—</div>
+      <div class="metric-sub">este ciclo</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Exterior</div>
+      <div class="metric-val" id="m-ext">—</div>
+      <div class="metric-sub">com IOF</div>
+    </div>
+    <div class="metric-card alert">
+      <div class="metric-label">Obrigações futuras</div>
+      <div class="metric-val">R$ 19.339</div>
+      <div class="metric-sub">parcelado a vencer</div>
+    </div>
+  </div>
+
+  <div class="section-row">
+    <div class="chart-block">
+      <div class="block-title">gastos por categoria</div>
+      <div class="legend" id="legend"></div>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </div>
+    <div class="chart-block">
+      <div class="block-title">maiores despesas</div>
+      <div id="top-items"></div>
+    </div>
+  </div>
+
+  <div class="cats-section">
+    <div class="block-title">detalhamento por categoria</div>
+    <div id="cat-bars"></div>
+  </div>
+</div>
+
+<!-- FLUXO PROJETADO -->
+<div id="page-fluxo" class="page">
+  <div class="page-header">
+    <h1 class="page-title">Fluxo <em>projetado</em></h1>
+    <p class="page-desc">Baseado nas parcelas já contratadas + estimativa de gastos correntes</p>
+  </div>
+
+  <div class="fluxo-alert">
+    <span class="alert-icon">⚠</span>
+    <span>Você tem <strong>R$ 19.339,61</strong> em parcelamentos futuros já comprometidos. Isso é o piso mínimo das próximas faturas, antes de qualquer novo gasto.</span>
+  </div>
+
+  <div class="section-row">
+    <div class="chart-block wide">
+      <div class="block-title">projeção das próximas faturas</div>
+      <div class="chart-wrap tall"><canvas id="fluxoChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="block-title" style="margin:2rem 0 1rem">parcelas mês a mês</div>
+  <div id="fluxo-table-wrap"></div>
+</div>
+
+<!-- LANÇAMENTOS -->
+<div id="page-lancamentos" class="page">
+  <div class="page-header">
+    <h1 class="page-title">Lançamentos</h1>
+  </div>
+  <div class="filter-row">
+    <select id="f-cat" onchange="renderLanc()"><option value="">Todas categorias</option></select>
+    <select id="f-tipo" onchange="renderLanc()">
+      <option value="">Todos tipos</option>
+      <option>Parcelado</option>
+      <option>Despesa</option>
+    </select>
+    <input type="text" id="f-search" placeholder="Buscar descrição…" oninput="renderLanc()">
+    <div class="f-total" id="f-total"></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th class="num">Valor</th></tr></thead>
+      <tbody id="lanc-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- UPLOAD / IMPORTAR -->
+<div id="page-upload" class="page">
+  <div class="page-header">
+    <h1 class="page-title">Importar <em>nova fatura</em></h1>
+    <p class="page-desc">Cole os dados da sua fatura abaixo no formato CSV para atualizar o controle</p>
+  </div>
+
+  <div class="upload-box">
+    <div class="upload-icon">📋</div>
+    <div class="upload-title">Cole os lançamentos em CSV</div>
+    <div class="upload-desc">Formato: data,descricao,categoria,tipo,valor</div>
+    <textarea id="csv-input" placeholder="29/04,ZONA SUL FL 27,Alimentação,Despesa,94.55&#10;22/02,VIVARA LEB,Moda/Acessórios,Parcelado,217.00"></textarea>
+    <button class="btn-primary" onclick="importCSV()">Importar lançamentos</button>
+    <div id="import-status"></div>
+  </div>
+
+  <div class="upload-box" style="margin-top:1.5rem">
+    <div class="upload-title">Categorias disponíveis</div>
+    <div class="cats-list">
+      <span class="cat-pill" style="--c:#378ADD">Alimentação</span>
+      <span class="cat-pill" style="--c:#D4537E">Saúde/Beleza</span>
+      <span class="cat-pill" style="--c:#7F77DD">Moda/Acessórios</span>
+      <span class="cat-pill" style="--c:#1D9E75">Transporte/Viagem</span>
+      <span class="cat-pill" style="--c:#BA7517">Streaming/Apps</span>
+      <span class="cat-pill" style="--c:#888780">Casa/Outros</span>
+      <span class="cat-pill" style="--c:#639922">Pet</span>
+      <span class="cat-pill" style="--c:#D85A30">Esporte/Lazer</span>
+      <span class="cat-pill" style="--c:#985FAF">Serviços digitais</span>
+      <span class="cat-pill" style="--c:#185FA5">Telefonia/Internet</span>
+    </div>
+    <div class="upload-desc" style="margin-top:1rem">Dica: salve como <code>lancamentos.csv</code> e cole aqui. Os dados ficam salvos no seu navegador (localStorage).</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
